@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
@@ -10,74 +10,31 @@ import PopularDestinations from "@/components/PopularDestinations";
 import DestinationModal from "@/components/DestinationModal";
 import ExploreSection from "@/components/ExploreSection";
 import GlobalDiscovery from "@/components/GlobalDiscovery";
+import TravelToolkitSection from "@/components/TravelToolkitSection";
+import GroupAndExpensesSection from "@/components/GroupAndExpensesSection";
 import WhyChooseTravio from "@/components/WhyChooseTravio";
 import MyTripsDashboard from "@/components/MyTripsDashboard";
 import Testimonials from "@/components/Testimonials";
 import Footer from "@/components/Footer";
-import { POPULAR_DESTINATIONS, SAMPLE_STARTER_TRIPS } from "@/data/travelData";
-
-const TRIPS_STORAGE_KEY = "travio_trips_v1";
-const SAVED_STORAGE_KEY = "travio_saved_destinations_v1";
+import { useApp } from "@/context/AppContext";
 
 export default function HomePage() {
-  const [trips, setTrips] = useState([]);
-  const [savedDestinations, setSavedDestinations] = useState([]);
-  const [hydrated, setHydrated] = useState(false);
+  const {
+    trips,
+    savedDestinations,
+    saveTrip,
+    updateTrip,
+    deleteTrip,
+    toggleSaveDestination,
+    restoreSampleTrips,
+    toastMessage,
+    showToast,
+  } = useApp();
 
   const [plannerPrefill, setPlannerPrefill] = useState(null);
   const [currentItinerary, setCurrentItinerary] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeModalDest, setActiveModalDest] = useState(null);
-  const [toastMessage, setToastMessage] = useState("");
-
-  useEffect(() => {
-    try {
-      const storedTrips = localStorage.getItem(TRIPS_STORAGE_KEY);
-      const storedSaved = localStorage.getItem(SAVED_STORAGE_KEY);
-
-      if (storedTrips) {
-        setTrips(JSON.parse(storedTrips));
-      } else {
-        setTrips(SAMPLE_STARTER_TRIPS);
-      }
-
-      if (storedSaved) {
-        setSavedDestinations(JSON.parse(storedSaved));
-      } else {
-        setSavedDestinations([POPULAR_DESTINATIONS[2], POPULAR_DESTINATIONS[3]]);
-      }
-    } catch {
-      setTrips(SAMPLE_STARTER_TRIPS);
-      setSavedDestinations([]);
-    } finally {
-      setHydrated(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(TRIPS_STORAGE_KEY, JSON.stringify(trips));
-    } catch {
-      // Ignore storage quota issues gracefully
-    }
-  }, [trips, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(savedDestinations));
-    } catch {
-      // Ignore storage quota issues gracefully
-    }
-  }, [savedDestinations, hydrated]);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? "" : prev));
-    }, 3200);
-  };
 
   const scrollToSection = (sectionId) => {
     const el = document.getElementById(sectionId);
@@ -110,46 +67,6 @@ export default function HomePage() {
     }, 80);
   };
 
-  const handleSaveTrip = (itinerary) => {
-    const alreadyExists = trips.some((t) => t.id === itinerary.id);
-    if (alreadyExists) return;
-    setTrips((prev) => [itinerary, ...prev]);
-    showToast(`Saved "${itinerary.title}" to My Trips`);
-  };
-
-  const handleUpdateTrip = (tripId, updatedFields) => {
-    setTrips((prev) =>
-      prev.map((t) => (t.id === tripId ? { ...t, ...updatedFields } : t))
-    );
-    showToast("Trip details updated");
-  };
-
-  const handleDeleteTrip = (tripId) => {
-    setTrips((prev) => prev.filter((t) => t.id !== tripId));
-    showToast("Trip removed from My Trips");
-  };
-
-  const handleToggleSaveDestination = (dest) => {
-    const exists = savedDestinations.some((item) => item.id === dest.id);
-    if (exists) {
-      setSavedDestinations((prev) => prev.filter((item) => item.id !== dest.id));
-      showToast(`Removed ${dest.name} from saved destinations`);
-    } else {
-      setSavedDestinations((prev) => [dest, ...prev]);
-      showToast(`Saved ${dest.name} to My Trips`);
-    }
-  };
-
-  const handleRemoveSaved = (destId) => {
-    setSavedDestinations((prev) => prev.filter((d) => d.id !== destId));
-    showToast("Destination removed from saved list");
-  };
-
-  const handleRestoreSamples = () => {
-    setTrips(SAMPLE_STARTER_TRIPS);
-    showToast("Sample trips restored");
-  };
-
   const savedIds = savedDestinations.map((d) => d.id);
   const isCurrentItinerarySaved = Boolean(
     currentItinerary && trips.some((t) => t.id === currentItinerary.id)
@@ -171,38 +88,45 @@ export default function HomePage() {
 
         <ItineraryDisplay
           itinerary={currentItinerary}
-          onSaveTrip={handleSaveTrip}
+          onSaveTrip={saveTrip}
           isSaved={isCurrentItinerarySaved}
         />
 
         <PopularDestinations
           savedIds={savedIds}
-          onToggleSave={handleToggleSaveDestination}
+          onToggleSave={toggleSaveDestination}
           onExploreDestination={(dest) => setActiveModalDest(dest)}
         />
 
         <ExploreSection
           savedIds={savedIds}
-          onToggleSave={handleToggleSaveDestination}
+          onToggleSave={toggleSaveDestination}
           onPlanDestination={handlePlanDestination}
         />
 
         <GlobalDiscovery
           savedIds={savedIds}
-          onToggleSave={handleToggleSaveDestination}
+          onToggleSave={toggleSaveDestination}
           onPlanDestination={handlePlanDestination}
         />
+
+        <TravelToolkitSection />
+
+        <GroupAndExpensesSection />
 
         <WhyChooseTravio />
 
         <MyTripsDashboard
           trips={trips}
           savedDestinations={savedDestinations}
-          onUpdateTrip={handleUpdateTrip}
-          onDeleteTrip={handleDeleteTrip}
-          onRemoveSaved={handleRemoveSaved}
+          onUpdateTrip={updateTrip}
+          onDeleteTrip={deleteTrip}
+          onRemoveSaved={(destId) => {
+            const target = savedDestinations.find((d) => d.id === destId);
+            if (target) toggleSaveDestination(target);
+          }}
           onPlanDestination={handlePlanDestination}
-          onRestoreSamples={handleRestoreSamples}
+          onRestoreSamples={restoreSampleTrips}
         />
 
         <Testimonials />
@@ -213,7 +137,7 @@ export default function HomePage() {
       <DestinationModal
         destination={activeModalDest}
         isSaved={Boolean(activeModalDest && savedIds.includes(activeModalDest.id))}
-        onToggleSave={handleToggleSaveDestination}
+        onToggleSave={toggleSaveDestination}
         onPlanHere={handlePlanDestination}
         onClose={() => setActiveModalDest(null)}
       />

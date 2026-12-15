@@ -1,26 +1,14 @@
 import { NextResponse } from "next/server";
 import { generateSampleItinerary } from "@/lib/itineraryGenerator";
+import { getExchangeRates } from "@/lib/globalDiscovery";
 
-/**
- * POST /api/itinerary
- * Validates trip planning inputs on the server and generates a structured itinerary.
- * Architecture note: Real AI providers (e.g., Gemini or OpenAI) can be plugged into
- * `generateWithServerAI` below using server-only environment variables so no API
- * keys are ever exposed to client bundles.
- */
-async function generateWithServerAI(payload) {
-  // Placeholder hook for future server-side LLM integration.
-  // Keep keys strictly in server env vars (never NEXT_PUBLIC_*).
+async function generateWithServerAI() {
   const hasServerAiKey = Boolean(
     process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY
   );
-
   if (!hasServerAiKey) {
     return null;
   }
-
-  // When an external AI provider is configured in future, call it here with
-  // strict JSON schema validation and return `{ ...itinerary, generatorMode: "ai" }`.
   return null;
 }
 
@@ -34,6 +22,8 @@ export async function POST(request) {
     const returnDate = String(body?.returnDate || "").trim();
     const travelers = Number(body?.travelers);
     const budgetTier = String(body?.budgetTier || "moderate");
+    const tripMode = String(body?.tripMode || "friends");
+    const homeCurrency = String(body?.homeCurrency || "USD").toUpperCase();
     const preferences = Array.isArray(body?.preferences) ? body.preferences : [];
 
     const errors = {};
@@ -67,6 +57,8 @@ export async function POST(request) {
       );
     }
 
+    const rates = await getExchangeRates();
+
     const normalizedPayload = {
       destination,
       startingLocation,
@@ -74,6 +66,9 @@ export async function POST(request) {
       returnDate,
       travelers,
       budgetTier,
+      tripMode,
+      homeCurrency,
+      rates,
       preferences,
     };
 

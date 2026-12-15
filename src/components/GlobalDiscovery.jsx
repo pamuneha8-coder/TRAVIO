@@ -23,6 +23,7 @@ import {
   UI_TRANSLATIONS,
 } from "@/data/i18n";
 import { FALLBACK_COUNTRIES } from "@/data/countriesFallback";
+import { useApp } from "@/context/AppContext";
 import GlobalPlaceModal from "./GlobalPlaceModal";
 
 const FEATURED_COUNTRY_CODES = ["IN", "US", "GB", "FR", "JP", "AE", "IT", "CH"];
@@ -32,7 +33,8 @@ export default function GlobalDiscovery({
   onToggleSave,
   onPlanDestination,
 }) {
-  const [countries, setCountries] = useState(FALLBACK_COUNTRIES);
+  const { settings, updateSettings, countries: ctxCountries } = useApp();
+  const [countries, setCountries] = useState(ctxCountries?.length ? ctxCountries : FALLBACK_COUNTRIES);
   const [selectedCode, setSelectedCode] = useState("IN");
   const [selectedRegion, setSelectedRegion] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -41,8 +43,8 @@ export default function GlobalDiscovery({
   const [searchQuery, setSearchQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
 
-  const [lang, setLang] = useState("en");
-  const [homeCurrency, setHomeCurrency] = useState("USD");
+  const lang = settings.language || "en";
+  const homeCurrency = settings.homeCurrency || "USD";
 
   const [regionsAndCities, setRegionsAndCities] = useState([]);
   const [places, setPlaces] = useState([]);
@@ -207,7 +209,7 @@ export default function GlobalDiscovery({
               <select
                 id="global-lang-select"
                 value={lang}
-                onChange={(e) => setLang(e.target.value)}
+                onChange={(e) => updateSettings({ language: e.target.value })}
               >
                 {LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -225,7 +227,7 @@ export default function GlobalDiscovery({
               <select
                 id="global-currency-select"
                 value={homeCurrency}
-                onChange={(e) => setHomeCurrency(e.target.value)}
+                onChange={(e) => updateSettings({ homeCurrency: e.target.value })}
               >
                 {HOME_CURRENCIES.map((cur) => (
                   <option key={cur.code} value={cur.code}>

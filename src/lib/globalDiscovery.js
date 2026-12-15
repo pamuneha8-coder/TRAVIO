@@ -96,42 +96,45 @@ export async function getExchangeRates() {
 }
 
 export async function getCountriesList() {
-  const cacheKey = "countries_worldwide_v1";
+  const cacheKey = "countries_worldwide_v2";
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
-  try {
-    const data = await fetchJson(
-      "https://restcountries.com/v3.1/all?fields=name,cca2,region,subregion,capital,currencies,latlng",
-      {},
-      9000
-    );
-    if (Array.isArray(data) && data.length > 50) {
-      const normalized = data
-        .map((c) => {
-          const currEntries = Object.entries(c.currencies || {});
-          const [currencyCode, currencyInfo] = currEntries[0] || ["USD", { symbol: "$" }];
-          return {
-            code: c.cca2,
-            name: c.name?.common || "",
-            officialName: c.name?.official || "",
-            region: c.region || "",
-            subregion: c.subregion || "",
-            capital: Array.isArray(c.capital) ? c.capital[0] || "" : "",
-            currencyCode: currencyCode || "USD",
-            currencySymbol: currencyInfo?.symbol || `${currencyCode} `,
-            lat: Array.isArray(c.latlng) ? c.latlng[0] : 0,
-            lon: Array.isArray(c.latlng) ? c.latlng[1] : 0,
-          };
-        })
-        .filter((c) => c.code && c.name)
-        .sort((a, b) => a.name.localeCompare(b.name));
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/world-countries@5.0.0/countries.json",
+    "https://restcountries.com/v3.1/all?fields=name,cca2,region,subregion,capital,currencies,latlng",
+  ];
 
-      setCached(cacheKey, normalized, 24 * 60 * 60 * 1000);
-      return normalized;
+  for (const url of sources) {
+    try {
+      const data = await fetchJson(url, {}, 7000);
+      if (Array.isArray(data) && data.length > 50) {
+        const normalized = data
+          .map((c) => {
+            const currEntries = Object.entries(c.currencies || {});
+            const [currencyCode, currencyInfo] = currEntries[0] || ["USD", { symbol: "$" }];
+            return {
+              code: c.cca2,
+              name: c.name?.common || "",
+              officialName: c.name?.official || "",
+              region: c.region || "",
+              subregion: c.subregion || "",
+              capital: Array.isArray(c.capital) ? c.capital[0] || "" : "",
+              currencyCode: currencyCode || "USD",
+              currencySymbol: currencyInfo?.symbol || `${currencyCode} `,
+              lat: Array.isArray(c.latlng) ? c.latlng[0] : 0,
+              lon: Array.isArray(c.latlng) ? c.latlng[1] : 0,
+            };
+          })
+          .filter((c) => c.code && c.name)
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        setCached(cacheKey, normalized, 24 * 60 * 60 * 1000);
+        return normalized;
+      }
+    } catch {
+      // Try next worldwide countries provider
     }
-  } catch {
-    // Fallback to curated list below
   }
 
   return [...FALLBACK_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
@@ -813,17 +816,7 @@ async function fetchWikipediaSummaryByLang(enTitle, qid, langCode) {
   }
 }
 
-async function fetchOverpassNearbyAndTags(lat, lon) {
-  const query = `[out:json][timeout:10];
-  (
-    node(around:350,${lat},${lon})["name"];
-    way(around:350,${lat},${lon})["name"];
-    node(around:20000,${lat},${lon})["tourism"~"attraction|museum|viewpoint|gallery|theme_park|zoo"];
-    node(around:12000,${lat},${lon})["amenity"~"restaurant|cafe"];
-    node(around:15000,${lat},${lon})["tourism"~"hotel|guest_house|resort"];
-  );
-  out center 80;`;
-
+async function runOverpassQuery(query) {
   const mirrors = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -839,7 +832,7 @@ async function fetchOverpassNearbyAndTags(lat, lon) {
           Accept: "application/json",
         },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) continue;
       const text = await res.text();
@@ -850,7 +843,33 @@ async function fetchOverpassNearbyAndTags(lat, lon) {
       // Try next mirror
     }
   }
-  return null;
+  return [];
+}
+
+async function fetchOverpassNearbyAndTags(lat, lon) {
+  const qAttractions = `[out:json][timeout:8];
+  (
+    node(around:350,${lat},${lon})["name"];
+    way(around:350,${lat},${lon})["name"];
+    node(around:20000,${lat},${lon})["tourism"~"attraction|museum|viewpoint|gallery|theme_park|zoo"];
+  );
+  out center 35;`;
+
+  const qAmenities = `[out:json][timeout:8];
+  (
+    node(around:5000,${lat},${lon})["amenity"~"restaurant|cafe"];
+    node(around:8000,${lat},${lon})["tourism"~"hotel|guest_house|resort"];
+    node(around:12000,${lat},${lon})["amenity"~"hospital|clinic|pharmacy|police"];
+  );
+  out 60;`;
+
+  const [attrEls, amenEls] = await Promise.all([
+    runOverpassQuery(qAttractions),
+    runOverpassQuery(qAmenities),
+  ]);
+
+  const combined = [...attrEls, ...amenEls];
+  return combined.length > 0 ? combined : null;
 }
 
 export async function getPlaceFullDetails({
@@ -915,6 +934,7 @@ export async function getPlaceFullDetails({
   const nearbyAttractions = [];
   const nearbyRestaurants = [];
   const nearbyHotels = [];
+  const nearbyEmergency = [];
   const seenNames = new Set([wikiTitle.toLowerCase()]);
 
   if (Array.isArray(overpassElements)) {
@@ -963,9 +983,49 @@ export async function getPlaceFullDetails({
           lat: elLat,
           lon: elLon,
         });
+      } else if (dist <= 20 && ["hospital", "clinic", "pharmacy", "police"].includes(tags.amenity)) {
+        nearbyEmergency.push({
+          name,
+          serviceType: tags.amenity,
+          distanceKm: dist,
+          lat: elLat,
+          lon: elLon,
+        });
       }
     }
   }
+
+async function fetchNominatimNearby(lat, lon, queryWord) {
+  const viewbox = `${lon - 0.12},${lat + 0.12},${lon + 0.12},${lat - 0.12}`;
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+      queryWord
+    )}&viewbox=${viewbox}&bounded=1&limit=6`;
+    const list = await fetchJson(url, {}, 5000);
+    if (!Array.isArray(list)) return [];
+    return list
+      .map((item) => {
+        const elLat = Number(item.lat);
+        const elLon = Number(item.lon);
+        const name = item.name || item.display_name?.split(",")[0]?.trim() || "";
+        if (!name || Number.isNaN(elLat) || Number.isNaN(elLon)) return null;
+        const dist = haversineKm(lat, lon, elLat, elLon);
+        if (dist > 20) return null;
+        return {
+          name,
+          type: item.type || queryWord,
+          serviceType: queryWord,
+          cuisine: queryWord,
+          distanceKm: dist,
+          lat: elLat,
+          lon: elLon,
+        };
+      })
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
   // Fallback / augment nearby attractions from Wikipedia Geosearch (guaranteed 10km radius)
   if (nearbyAttractions.length < 4 && Array.isArray(wikiNearby?.query?.geosearch)) {
@@ -982,9 +1042,40 @@ export async function getPlaceFullDetails({
     }
   }
 
+  // Fallback to Nominatim bounded search when Overpass mirrors return empty for restaurants/hotels/emergency
+  const fallbackTasks = [];
+  if (nearbyRestaurants.length === 0) {
+    fallbackTasks.push(
+      fetchNominatimNearby(numLat, numLon, "restaurant").then((rows) =>
+        nearbyRestaurants.push(...rows)
+      )
+    );
+  }
+  if (nearbyHotels.length === 0) {
+    fallbackTasks.push(
+      fetchNominatimNearby(numLat, numLon, "hotel").then((rows) =>
+        nearbyHotels.push(...rows)
+      )
+    );
+  }
+  if (nearbyEmergency.length === 0) {
+    fallbackTasks.push(
+      Promise.all([
+        fetchNominatimNearby(numLat, numLon, "hospital"),
+        fetchNominatimNearby(numLat, numLon, "police"),
+      ]).then(([hosps, pols]) => {
+        nearbyEmergency.push(...hosps.slice(0, 3), ...pols.slice(0, 3));
+      })
+    );
+  }
+  if (fallbackTasks.length > 0) {
+    await Promise.all(fallbackTasks);
+  }
+
   nearbyAttractions.sort((a, b) => a.distanceKm - b.distanceKm);
   nearbyRestaurants.sort((a, b) => a.distanceKm - b.distanceKm);
   nearbyHotels.sort((a, b) => a.distanceKm - b.distanceKm);
+  nearbyEmergency.sort((a, b) => a.distanceKm - b.distanceKm);
 
   // Format Entry Fee & Local vs Home Currency conversion when a numeric fee is verified
   let entryFeeDisplay = {
@@ -1081,7 +1172,22 @@ export async function getPlaceFullDetails({
       attractions: nearbyAttractions.slice(0, 6),
       restaurants: nearbyRestaurants.slice(0, 6),
       hotels: nearbyHotels.slice(0, 6),
+      emergency: nearbyEmergency.slice(0, 6),
     },
+    photoSpots: photos.slice(0, 5).map((ph, idx) => ({
+      id: `spot-${idx + 1}`,
+      title: ph.title.replace(/\.(jpg|jpeg|png|webp)$/i, "").replace(/_/g, " "),
+      imageUrl: ph.url,
+      attribution: ph.attribution,
+      license: ph.license,
+      lat: numLat,
+      lon: numLon,
+      address: formattedAddress,
+      tip:
+        idx === 0
+          ? "Arrive during golden hour (first hour after sunrise or before sunset) for soft directional light."
+          : "Verify tripod/photography rules on site, especially inside historic or religious courtyards.",
+    })),
     directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${numLat},${numLon}`,
   };
 

@@ -14,7 +14,10 @@ import {
   X,
   RotateCcw,
   MapPin,
+  Share2,
+  Lock,
 } from "lucide-react";
+import { useApp } from "@/context/AppContext";
 
 export default function MyTripsDashboard({
   trips,
@@ -25,6 +28,7 @@ export default function MyTripsDashboard({
   onPlanDestination,
   onRestoreSamples,
 }) {
+  const { isFirebaseConfigured, isPrivateUnlocked, openAuthModal, showToast } = useApp();
   const [activeTab, setActiveTab] = useState("upcoming");
   const [viewingTrip, setViewingTrip] = useState(null);
   const [editingTrip, setEditingTrip] = useState(null);
@@ -150,6 +154,18 @@ export default function MyTripsDashboard({
         <button
           type="button"
           className="btn btn-sm btn-outline"
+          onClick={() => {
+            const text = `TRAVIO Trip: ${trip.title} (${trip.destination}) · ${trip.departureDate} to ${trip.returnDate} · Est. ${trip.estimatedBudget}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+          }}
+        >
+          <Share2 size={14} />
+          WhatsApp
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-sm btn-outline"
           onClick={() => startEditing(trip)}
         >
           <Pencil size={14} />
@@ -208,6 +224,20 @@ export default function MyTripsDashboard({
         </div>
 
         <div className="dashboard-shell">
+          {!isPrivateUnlocked && isFirebaseConfigured ? (
+            <div className="empty-state">
+              <Lock size={28} color="var(--color-primary)" />
+              <h3>Sign in to view your private My Trips Dashboard</h3>
+              <p>
+                Your saved trips, wishlist destinations, and notes are securely isolated per
+                account in Cloud Firestore.
+              </p>
+              <button type="button" className="btn btn-primary" onClick={() => openAuthModal("login")}>
+                Sign In to Access My Trips
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="dashboard-tabs">
             <div className="tab-group" role="tablist" aria-label="My trips sections">
               <button
@@ -350,6 +380,8 @@ export default function MyTripsDashboard({
                 </a>
               </div>
             ))}
+            </>
+          )}
         </div>
       </div>
 

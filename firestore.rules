@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Private user profile & subcollections (Spark plan friendly)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && (!('email' in request.resource.data) || request.resource.data.email is string)
+        && (!('homeCurrency' in request.resource.data) || isValidString(request.resource.data.homeCurrency, 3, 5))
+        && (!('language' in request.resource.data) || request.resource.data.language in ['en', 'te', 'hi']);
+      allow delete: if isOwner(userId);
+
+      match /trips/{tripId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidString(request.resource.data.title, 1, 160)
+          && isValidString(request.resource.data.destination, 1, 140);
+      }
+
+      match /expenses/{expenseId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && isValidString(request.resource.data.category, 1, 60);
+      }
+
+      match /memories/{memoryId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidString(request.resource.data.caption, 1, 500);
+      }
+
+      match /wishlist/{destId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /groupTrips/{groupId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /settings/{settingsId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Explicitly sanitized public/shared trip summaries (no private email/uid exposed)
+    match /sharedTrips/{shareId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && !('email' in request.resource.data)
+        && !('privateNotes' in request.resource.data);
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Deny all other unmatched reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

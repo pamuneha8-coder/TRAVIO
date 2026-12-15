@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MapPin,
   Navigation,
@@ -10,8 +10,12 @@ import {
   Sparkles,
   Check,
   AlertCircle,
+  HeartHandshake,
 } from "lucide-react";
-import { BUDGET_OPTIONS, PREFERENCE_OPTIONS } from "@/data/travelData";
+import { PREFERENCE_OPTIONS } from "@/data/travelData";
+import { UI_TRANSLATIONS } from "@/data/i18n";
+import { useApp } from "@/context/AppContext";
+import { getBudgetTiersInCurrency } from "@/lib/currency";
 
 export default function TripPlanner({
   prefill,
@@ -19,11 +23,22 @@ export default function TripPlanner({
   isGenerating,
   setIsGenerating,
 }) {
+  const { settings, ratesInfo } = useApp();
+  const lang = settings.language || "en";
+  const homeCurrency = settings.homeCurrency || "USD";
+  const t = (UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en).planner;
+
+  const budgetOptions = useMemo(
+    () => getBudgetTiersInCurrency(homeCurrency, ratesInfo.rates),
+    [homeCurrency, ratesInfo.rates]
+  );
+
   const [destination, setDestination] = useState("Paris");
   const [startingLocation, setStartingLocation] = useState("New York");
   const [departureDate, setDepartureDate] = useState("2027-05-10");
   const [returnDate, setReturnDate] = useState("2027-05-14");
   const [travelers, setTravelers] = useState(2);
+  const [tripMode, setTripMode] = useState("friends");
   const [budgetTier, setBudgetTier] = useState("moderate");
   const [preferences, setPreferences] = useState(["Food and culture", "Historical places"]);
   const [errors, setErrors] = useState({});
@@ -51,26 +66,26 @@ export default function TripPlanner({
   const validate = () => {
     const nextErrors = {};
     if (destination.trim().length < 2) {
-      nextErrors.destination = "Enter a valid destination city or country.";
+      nextErrors.destination = t.errDest;
     }
     if (startingLocation.trim().length < 2) {
-      nextErrors.startingLocation = "Enter your departure city or airport.";
+      nextErrors.startingLocation = t.errOrigin;
     }
     if (!departureDate) {
-      nextErrors.departureDate = "Select a departure date.";
+      nextErrors.departureDate = t.errDates;
     }
     if (!returnDate) {
-      nextErrors.returnDate = "Select a return date.";
+      nextErrors.returnDate = t.errDates;
     }
     if (departureDate && returnDate && new Date(returnDate) < new Date(departureDate)) {
-      nextErrors.returnDate = "Return date must be on or after your departure date.";
+      nextErrors.returnDate = t.errDates;
     }
     const numTravelers = Number(travelers);
     if (!Number.isInteger(numTravelers) || numTravelers < 1 || numTravelers > 20) {
-      nextErrors.travelers = "Travelers must be a whole number between 1 and 20.";
+      nextErrors.travelers = t.errTravelers;
     }
     if (preferences.length === 0) {
-      nextErrors.preferences = "Choose at least one travel style preference.";
+      nextErrors.preferences = t.errPrefs;
     }
     return nextErrors;
   };
@@ -96,7 +111,9 @@ export default function TripPlanner({
           departureDate,
           returnDate,
           travelers: Number(travelers),
+          tripMode,
           budgetTier,
+          homeCurrency,
           preferences,
         }),
       });
@@ -118,19 +135,22 @@ export default function TripPlanner({
     }
   };
 
+  const tripModes = [
+    { id: "friends", label: t.modeFriends },
+    { id: "family", label: t.modeFamily },
+    { id: "couple", label: t.modeCouple },
+  ];
+
   return (
     <section id="planner" className="section">
       <div className="container">
         <div className="section-header">
           <span className="section-eyebrow">
             <Sparkles size={13} />
-            Smart Trip Planner
+            {t.eyebrow}
           </span>
-          <h2 className="section-title">Design a journey shaped around your rhythm.</h2>
-          <p className="section-subtitle">
-            Tell us where you are heading, your dates, budget comfort, and travel style.
-            TRAVIO builds a structured day-by-day itinerary in seconds.
-          </p>
+          <h2 className="section-title">{t.title}</h2>
+          <p className="section-subtitle">{t.subtitle}</p>
         </div>
 
         <div className="planner-layout">
@@ -166,7 +186,7 @@ export default function TripPlanner({
                   id="planner-destination"
                   type="text"
                   className={`form-control ${errors.destination ? "has-error" : ""}`}
-                  placeholder="e.g., Paris, Bali, Switzerland"
+                  placeholder="e.g., Paris, Bali, Tokyo, Hyderabad"
                   value={destination}
                   onChange={(e) => {
                     setDestination(e.target.value);
@@ -189,7 +209,7 @@ export default function TripPlanner({
                   id="planner-origin"
                   type="text"
                   className={`form-control ${errors.startingLocation ? "has-error" : ""}`}
-                  placeholder="e.g., New York, London, Mumbai"
+                  placeholder="e.g., New York, London, Hyderabad"
                   value={startingLocation}
                   onChange={(e) => {
                     setStartingLocation(e.target.value);
@@ -276,7 +296,7 @@ export default function TripPlanner({
               <div className="form-field">
                 <label htmlFor="planner-budget" className="form-label">
                   <Wallet size={15} />
-                  Travel Budget
+                  Travel Budget ({homeCurrency})
                 </label>
                 <select
                   id="planner-budget"
@@ -284,12 +304,34 @@ export default function TripPlanner({
                   value={budgetTier}
                   onChange={(e) => setBudgetTier(e.target.value)}
                 >
-                  {BUDGET_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
+                  {budgetOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
                       {option.label}
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Trip Mode Selector */}
+            <div className="preferences-block">
+              <div className="form-label">
+                <HeartHandshake size={15} />
+                {t.tripMode}
+              </div>
+              <div className="preferences-grid" role="group" aria-label={t.tripMode}>
+                {tripModes.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`pref-chip ${tripMode === m.id ? "active" : ""}`}
+                    aria-pressed={tripMode === m.id}
+                    onClick={() => setTripMode(m.id)}
+                  >
+                    {tripMode === m.id && <Check size={14} />}
+                    <span>{m.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -322,7 +364,7 @@ export default function TripPlanner({
             <div className="planner-footer">
               <span className="planner-note">
                 <Sparkles size={15} color="var(--color-accent)" />
-                Powered by TRAVIO&apos;s server-side itinerary engine (ready for AI API key).
+                Costs converted in {homeCurrency} + local destination currency ({ratesInfo.isFallback ? "Cached Reference" : "Estimated Rate"}).
               </span>
 
               <button
@@ -333,12 +375,12 @@ export default function TripPlanner({
                 {isGenerating ? (
                   <>
                     <span className="spinner" aria-hidden="true" />
-                    Crafting Your Itinerary...
+                    {t.creatingBtn}
                   </>
                 ) : (
                   <>
                     <Sparkles size={18} />
-                    Create My Trip
+                    {t.createBtn}
                   </>
                 )}
               </button>

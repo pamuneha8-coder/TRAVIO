@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { Compass, MapPin, Calendar, Users, ArrowRight, Sparkles } from "lucide-react";
+import { useApp } from "@/context/AppContext";
+import { UI_TRANSLATIONS } from "@/data/i18n";
 
 export default function Hero({ onQuickPlan }) {
+  const { settings } = useApp();
+  const t = (UI_TRANSLATIONS[settings.language] || UI_TRANSLATIONS.en).hero;
+
   const [quickDest, setQuickDest] = useState("Paris");
   const [quickDepart, setQuickDepart] = useState("2027-05-10");
   const [quickReturn, setQuickReturn] = useState("2027-05-14");
@@ -34,23 +39,20 @@ export default function Hero({ onQuickPlan }) {
           <div className="hero-content">
             <div className="hero-pill">
               <Sparkles size={14} />
-              <span>Every journey begins with an idea.</span>
+              <span>{t.tagline}</span>
             </div>
 
-            <h1 className="hero-title">Discover the world, your way.</h1>
+            <h1 className="hero-title">{t.title}</h1>
 
-            <p className="hero-subtitle">
-              Find incredible destinations, create personalized itineraries, and
-              turn your travel dreams into unforgettable journeys.
-            </p>
+            <p className="hero-subtitle">{t.subtitle}</p>
 
             <div className="hero-cta-row">
-              <a href="#destinations" className="btn btn-primary btn-lg">
+              <a href="#global-discovery" className="btn btn-primary btn-lg">
                 <Compass size={18} />
-                Explore Destinations
+                {t.exploreBtn}
               </a>
               <a href="#planner" className="btn btn-ghost-light btn-lg">
-                Plan My Trip
+                {t.planBtn}
                 <ArrowRight size={18} />
               </a>
             </div>
@@ -72,7 +74,7 @@ export default function Hero({ onQuickPlan }) {
             <input
               id="quick-destination"
               type="text"
-              placeholder="Where to? (e.g., Tokyo, Bali)"
+              placeholder="Where to? (e.g., Tokyo, Bali, USA)"
               value={quickDest}
               onChange={(e) => setQuickDest(e.target.value)}
             />
