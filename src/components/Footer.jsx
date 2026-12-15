@@ -54,6 +54,9 @@ export default function Footer({ onSelectDestination }) {
                 <a href="#planner">Smart Trip Planner</a>
               </li>
               <li>
+                <a href="#global-discovery">Global Discovery</a>
+              </li>
+              <li>
                 <a href="#explore">Explore Categories</a>
               </li>
               <li>

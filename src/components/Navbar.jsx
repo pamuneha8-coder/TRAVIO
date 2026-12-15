@@ -48,6 +48,7 @@ export default function Navbar({ savedCount = 0, tripsCount = 0 }) {
 
   const navItems = [
     { label: "Home", href: "#home" },
+    { label: "World Discovery", href: "#global-discovery" },
     { label: "Explore", href: "#explore" },
     { label: "Destinations", href: "#destinations" },
     { label: "My Trips", href: "#my-trips", count: tripsCount + savedCount },

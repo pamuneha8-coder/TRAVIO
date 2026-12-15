@@ -9,6 +9,7 @@ import ItineraryDisplay from "@/components/ItineraryDisplay";
 import PopularDestinations from "@/components/PopularDestinations";
 import DestinationModal from "@/components/DestinationModal";
 import ExploreSection from "@/components/ExploreSection";
+import GlobalDiscovery from "@/components/GlobalDiscovery";
 import WhyChooseTravio from "@/components/WhyChooseTravio";
 import MyTripsDashboard from "@/components/MyTripsDashboard";
 import Testimonials from "@/components/Testimonials";
@@ -91,11 +92,15 @@ export default function HomePage() {
     showToast(`Prefilled planner for ${quickData.destination}`);
   };
 
-  const handlePlanDestination = (destName) => {
+  const handlePlanDestination = (destName, countryName = "") => {
+    const formattedDest =
+      countryName && !destName.toLowerCase().includes(countryName.toLowerCase())
+        ? `${destName}, ${countryName}`
+        : destName;
     setActiveModalDest(null);
-    setPlannerPrefill({ destination: destName, nonce: Date.now() });
+    setPlannerPrefill({ destination: formattedDest, nonce: Date.now() });
     scrollToSection("planner");
-    showToast(`Ready to plan your trip to ${destName}`);
+    showToast(`Ready to plan your trip to ${formattedDest}`);
   };
 
   const handleItineraryGenerated = (itinerary) => {
@@ -177,6 +182,12 @@ export default function HomePage() {
         />
 
         <ExploreSection
+          savedIds={savedIds}
+          onToggleSave={handleToggleSaveDestination}
+          onPlanDestination={handlePlanDestination}
+        />
+
+        <GlobalDiscovery
           savedIds={savedIds}
           onToggleSave={handleToggleSaveDestination}
           onPlanDestination={handlePlanDestination}
