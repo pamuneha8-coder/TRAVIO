@@ -9,6 +9,8 @@ import ItineraryDisplay from "@/components/ItineraryDisplay";
 import PopularDestinations from "@/components/PopularDestinations";
 import DestinationModal from "@/components/DestinationModal";
 import ExploreSection from "@/components/ExploreSection";
+import IndiaExplorer from "@/components/IndiaExplorer";
+import HiddenGemsSection from "@/components/HiddenGemsSection";
 import GlobalDiscovery from "@/components/GlobalDiscovery";
 import TravelToolkitSection from "@/components/TravelToolkitSection";
 import GroupAndExpensesSection from "@/components/GroupAndExpensesSection";
@@ -16,6 +18,7 @@ import WhyChooseTravio from "@/components/WhyChooseTravio";
 import MyTripsDashboard from "@/components/MyTripsDashboard";
 import Testimonials from "@/components/Testimonials";
 import Footer from "@/components/Footer";
+import { RevealSection } from "@/components/MotionPrimitives";
 import { useApp } from "@/context/AppContext";
 
 export default function HomePage() {
@@ -79,12 +82,22 @@ export default function HomePage() {
       <main>
         <Hero onQuickPlan={handleQuickPlan} />
 
-        <TripPlanner
-          prefill={plannerPrefill}
-          onItineraryGenerated={handleItineraryGenerated}
-          isGenerating={isGenerating}
-          setIsGenerating={setIsGenerating}
-        />
+        <RevealSection>
+          <IndiaExplorer onPlanDestination={handlePlanDestination} />
+        </RevealSection>
+
+        <RevealSection>
+          <HiddenGemsSection />
+        </RevealSection>
+
+        <RevealSection>
+          <TripPlanner
+            prefill={plannerPrefill}
+            onItineraryGenerated={handleItineraryGenerated}
+            isGenerating={isGenerating}
+            setIsGenerating={setIsGenerating}
+          />
+        </RevealSection>
 
         <ItineraryDisplay
           itinerary={currentItinerary}
@@ -92,44 +105,60 @@ export default function HomePage() {
           isSaved={isCurrentItinerarySaved}
         />
 
-        <PopularDestinations
-          savedIds={savedIds}
-          onToggleSave={toggleSaveDestination}
-          onExploreDestination={(dest) => setActiveModalDest(dest)}
-        />
+        <RevealSection>
+          <PopularDestinations
+            savedIds={savedIds}
+            onToggleSave={toggleSaveDestination}
+            onExploreDestination={(dest) => setActiveModalDest(dest)}
+          />
+        </RevealSection>
 
-        <ExploreSection
-          savedIds={savedIds}
-          onToggleSave={toggleSaveDestination}
-          onPlanDestination={handlePlanDestination}
-        />
+        <RevealSection>
+          <ExploreSection
+            savedIds={savedIds}
+            onToggleSave={toggleSaveDestination}
+            onPlanDestination={handlePlanDestination}
+          />
+        </RevealSection>
 
-        <GlobalDiscovery
-          savedIds={savedIds}
-          onToggleSave={toggleSaveDestination}
-          onPlanDestination={handlePlanDestination}
-        />
+        <RevealSection>
+          <GlobalDiscovery
+            savedIds={savedIds}
+            onToggleSave={toggleSaveDestination}
+            onPlanDestination={handlePlanDestination}
+          />
+        </RevealSection>
 
-        <TravelToolkitSection />
+        <RevealSection>
+          <TravelToolkitSection />
+        </RevealSection>
 
-        <GroupAndExpensesSection />
+        <RevealSection>
+          <GroupAndExpensesSection />
+        </RevealSection>
 
-        <WhyChooseTravio />
+        <RevealSection>
+          <WhyChooseTravio />
+        </RevealSection>
 
-        <MyTripsDashboard
-          trips={trips}
-          savedDestinations={savedDestinations}
-          onUpdateTrip={updateTrip}
-          onDeleteTrip={deleteTrip}
-          onRemoveSaved={(destId) => {
-            const target = savedDestinations.find((d) => d.id === destId);
-            if (target) toggleSaveDestination(target);
-          }}
-          onPlanDestination={handlePlanDestination}
-          onRestoreSamples={restoreSampleTrips}
-        />
+        <RevealSection>
+          <MyTripsDashboard
+            trips={trips}
+            savedDestinations={savedDestinations}
+            onUpdateTrip={updateTrip}
+            onDeleteTrip={deleteTrip}
+            onRemoveSaved={(destId) => {
+              const target = savedDestinations.find((d) => d.id === destId);
+              if (target) toggleSaveDestination(target);
+            }}
+            onPlanDestination={handlePlanDestination}
+            onRestoreSamples={restoreSampleTrips}
+          />
+        </RevealSection>
 
-        <Testimonials />
+        <RevealSection>
+          <Testimonials />
+        </RevealSection>
       </main>
 
       <Footer onSelectDestination={handlePlanDestination} />

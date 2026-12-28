@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Mail, Phone, MapPin, Globe, Instagram, Compass } from "lucide-react";
 import { TravioLogo } from "./Navbar";
 
@@ -48,25 +49,25 @@ export default function Footer({ onSelectDestination }) {
             <h4>Quick Navigation</h4>
             <ul className="footer-links">
               <li>
-                <a href="#home">Home</a>
+                <a href="/#home">Home</a>
               </li>
               <li>
-                <a href="#planner">Smart Trip Planner</a>
+                <a href="/#explore-india">Explore India</a>
               </li>
               <li>
-                <a href="#global-discovery">Global Discovery</a>
+                <a href="/#hidden-gems">Hidden Gems</a>
               </li>
               <li>
-                <a href="#explore">Explore Categories</a>
+                <a href="/#planner">Smart Trip Planner</a>
               </li>
               <li>
-                <a href="#destinations">Popular Destinations</a>
+                <a href="/#global-discovery">Global Discovery</a>
               </li>
               <li>
-                <a href="#my-trips">My Trips Dashboard</a>
+                <a href="/#my-trips">My Trips Dashboard</a>
               </li>
               <li>
-                <a href="#about">About TRAVIO</a>
+                <Link href="/admin">Admin Console</Link>
               </li>
             </ul>
           </div>
@@ -107,8 +108,12 @@ export default function Footer({ onSelectDestination }) {
         </div>
 
         <div className="footer-bottom">
-          <span>&copy; {new Date().getFullYear()} TRAVIO. All rights reserved.</span>
-          <span>Smart Travel Planner · Built with Next.js &amp; React</span>
+          <span>&copy; {new Date().getFullYear()} TRAVIO — Discover More. Travel Better.</span>
+          <div style={{ display: "flex", gap: "18px", flexWrap: "wrap" }}>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms &amp; Conditions</Link>
+            <span>Next.js &amp; React</span>
+          </div>
         </div>
       </div>
     </footer>

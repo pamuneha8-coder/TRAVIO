@@ -9,8 +9,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Admin role registry — managed strictly via Firebase Console / Admin SDK
+    match /admins/{adminId} {
+      allow read: if isOwner(adminId);
+      allow write: if false;
     }
 
     // Private user profile & subcollections (Spark plan friendly)
@@ -54,6 +65,32 @@ service cloud.firestore {
       match /settings/{settingsId} {
         allow read, write: if isOwner(userId);
       }
+    }
+
+    // Public curated destinations managed exclusively by administrators
+    match /customDestinations/{destId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Genuine user reviews & ratings scoped per destination
+    match /destinations/{slug}/reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && isValidString(request.resource.data.comment, 3, 1200)
+        && isValidString(request.resource.data.reviewerName, 1, 80);
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && isValidString(request.resource.data.comment, 3, 1200);
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Explicitly sanitized public/shared trip summaries (no private email/uid exposed)

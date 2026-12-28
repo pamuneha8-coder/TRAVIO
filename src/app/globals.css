@@ -2135,3 +2135,282 @@ img {
   background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
   transition: width 320ms ease;
 }
+
+
+/* Complete India Explorer, Hidden Gems, Reviews, Search & Directions */
+.india-stats-pill {
+  display: inline-flex;
+  gap: 16px;
+  padding: 12px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.india-stats-pill strong {
+  color: var(--color-primary);
+  font-family: var(--font-manrope), sans-serif;
+}
+
+.india-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.india-breadcrumbs .crumb {
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: color var(--transition-fast);
+}
+
+.india-breadcrumbs .crumb:hover,
+.india-breadcrumbs .crumb.active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.india-states-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.india-state-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.india-state-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-accent);
+}
+
+.india-state-card.priority {
+  background: linear-gradient(145deg, var(--color-primary) 0%, #1e385b 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.india-state-card.priority h3,
+.india-state-card.priority p,
+.india-state-card.priority .india-state-cta {
+  color: #ffffff;
+}
+
+.india-state-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.india-state-type {
+  color: var(--color-accent);
+}
+
+.india-state-card.priority .india-state-type {
+  color: #8cc0ff;
+}
+
+.india-state-count {
+  color: var(--color-muted);
+}
+
+.india-state-card.priority .india-state-count {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.india-state-card h3 {
+  font-size: 1.12rem;
+}
+
+.india-state-card p {
+  font-size: 0.84rem;
+  color: var(--color-muted);
+  flex: 1;
+}
+
+.india-state-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.india-districts-panel {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+
+.india-results-header {
+  margin-bottom: 18px;
+}
+
+.india-dest-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.india-dest-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.india-dest-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.inline-heart {
+  position: static;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.gem-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(27, 127, 90, 0.14);
+  color: var(--color-success);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.india-dest-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.india-region-note {
+  font-size: 0.76rem;
+  color: #8a5300;
+  background: #fff8eb;
+  padding: 4px 9px;
+  border-radius: 8px;
+  width: fit-content;
+}
+
+.india-dest-desc {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  flex: 1;
+}
+
+.india-dest-season {
+  font-size: 0.8rem;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.india-dest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.directions-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.rating-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.rating-dist-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 360px;
+}
+
+.rating-dist-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 32px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.global-search-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.global-search-item:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+@media (max-width: 1080px) {
+  .india-states-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .india-states-grid {
+    grid-template-columns: 1fr;
+  }
+}

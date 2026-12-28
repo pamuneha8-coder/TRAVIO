@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Navigation, LocateFixed, ExternalLink } from "lucide-react";
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
 
 export default function PlaceMap({
   lat,
@@ -10,9 +22,16 @@ export default function PlaceMap({
   nearbyAttractions = [],
   nearbyRestaurants = [],
   nearbyHotels = [],
+  showDirectionsBar = false,
+  onSaveDirections,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+
+  const [originText, setOriginText] = useState("");
+  const [travelMode, setTravelMode] = useState("driving");
+  const [userCoords, setUserCoords] = useState(null);
+  const [geoStatus, setGeoStatus] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -40,7 +59,8 @@ export default function PlaceMap({
       mapRef.current = map;
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
       }).addTo(map);
 
@@ -119,8 +139,79 @@ export default function PlaceMap({
     };
   }, [lat, lon, name, address, nearbyAttractions, nearbyRestaurants, nearbyHotels]);
 
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      setGeoStatus("Geolocation is not supported in this browser.");
+      return;
+    }
+    setGeoStatus("Requesting location permission...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const c = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setUserCoords(c);
+        setOriginText(`${c.lat.toFixed(5)},${c.lon.toFixed(5)}`);
+        const straightKm = haversineKm(c.lat, c.lon, lat, lon);
+        setGeoStatus(`Approx. straight-line distance: ${straightKm} km (road distance via Google Maps)`);
+      },
+      () => {
+        setGeoStatus("Location permission declined. Enter your starting location manually.");
+      }
+    );
+  };
+
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}${
+    originText.trim() ? `&origin=${encodeURIComponent(originText.trim())}` : ""
+  }&travelmode=${travelMode}`;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+      {showDirectionsBar && (
+        <div className="directions-toolbar">
+          <input
+            type="text"
+            className="form-control"
+            style={{ flex: "1 1 200px", height: "40px" }}
+            placeholder="Starting city or address (optional)"
+            value={originText}
+            onChange={(e) => setOriginText(e.target.value)}
+          />
+          <select
+            aria-label="Travel mode"
+            className="form-control"
+            style={{ width: "auto", height: "40px" }}
+            value={travelMode}
+            onChange={(e) => setTravelMode(e.target.value)}
+          >
+            <option value="driving">Driving</option>
+            <option value="transit">Transit</option>
+            <option value="walking">Walking</option>
+          </select>
+          <button type="button" className="btn btn-sm btn-outline" onClick={handleUseMyLocation}>
+            <LocateFixed size={14} /> Use My Location
+          </button>
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-sm btn-navy"
+          >
+            <Navigation size={14} /> Open Google Maps
+            <ExternalLink size={12} />
+          </a>
+          {onSaveDirections && (
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => onSaveDirections(directionsUrl, originText || "Custom Origin", travelMode)}
+            >
+              Save Route
+            </button>
+          )}
+        </div>
+      )}
+      {geoStatus && (
+        <span style={{ fontSize: "0.8rem", color: "var(--color-muted)" }}>{geoStatus}</span>
+      )}
       <div
         ref={containerRef}
         className="leaflet-map-box"

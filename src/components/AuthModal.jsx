@@ -23,8 +23,9 @@ export default function AuthModal() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [homeCountryCode, setHomeCountryCode] = useState("US");
-  const [homeCurrency, setHomeCurrency] = useState("USD");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [homeCountryCode, setHomeCountryCode] = useState("IN");
+  const [homeCurrency, setHomeCurrency] = useState("INR");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -68,6 +69,11 @@ export default function AuthModal() {
 
     if (mode === "signup" && name.trim().length < 2) {
       setError("Please enter your full name (at least 2 characters).");
+      return;
+    }
+
+    if (mode === "signup" && password !== confirmPassword) {
+      setError("Passwords do not match. Please re-enter carefully.");
       return;
     }
 
@@ -231,6 +237,22 @@ export default function AuthModal() {
                   placeholder="Minimum 6 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            )}
+
+            {mode === "signup" && (
+              <div className="form-field">
+                <label htmlFor="auth-confirm-password" className="form-label">
+                  <Lock size={14} /> Confirm Password
+                </label>
+                <input
+                  id="auth-confirm-password"
+                  type="password"
+                  className="form-control"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
             )}

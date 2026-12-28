@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  sendEmailVerification,
   updateProfile,
   signOut,
 } from "firebase/auth";
@@ -14,6 +15,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   setDoc,
@@ -48,7 +50,9 @@ const DEFAULT_SETTINGS = {
 
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured);
+  const [customDestinations, setCustomDestinations] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [countries, setCountries] = useState(FALLBACK_COUNTRIES);
   const [ratesInfo, setRatesInfo] = useState({
@@ -164,6 +168,7 @@ export function AppProvider({ children }) {
     let unsubExpenses = null;
     let unsubGroups = null;
     let unsubMemories = null;
+    let unsubCustomDest = null;
 
     const cleanupSubs = () => {
       if (unsubUserDoc) unsubUserDoc();
@@ -174,12 +179,21 @@ export function AppProvider({ children }) {
       if (unsubMemories) unsubMemories();
     };
 
+    unsubCustomDest = onSnapshot(
+      collection(db, "customDestinations"),
+      (snap) => {
+        setCustomDestinations(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      () => {}
+    );
+
     const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       cleanupSubs();
       setUser(firebaseUser);
       setAuthLoading(false);
 
       if (!firebaseUser) {
+        setIsAdmin(false);
         // Clear private user state on sign-out so no other user's data remains visible
         setTrips([]);
         setSavedDestinations([]);
@@ -191,6 +205,12 @@ export function AppProvider({ children }) {
       }
 
       const uid = firebaseUser.uid;
+      try {
+        const adminSnap = await getDoc(doc(db, "admins", uid));
+        setIsAdmin(adminSnap.exists());
+      } catch {
+        setIsAdmin(false);
+      }
       const userDocRef = doc(db, "users", uid);
 
       unsubUserDoc = onSnapshot(userDocRef, (snap) => {
@@ -228,6 +248,7 @@ export function AppProvider({ children }) {
 
     return () => {
       cleanupSubs();
+      if (unsubCustomDest) unsubCustomDest();
       unsubAuth();
     };
   }, []);
@@ -284,6 +305,11 @@ export function AppProvider({ children }) {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     if (name) {
       await updateProfile(cred.user, { displayName: name });
+    }
+    try {
+      await sendEmailVerification(cred.user);
+    } catch {
+      // Verification email dispatch best-effort
     }
     const countryObj = countries.find((c) => c.code === homeCountryCode);
     const derivedCurrency =
@@ -529,6 +555,8 @@ export function AppProvider({ children }) {
       value={{
         isFirebaseConfigured,
         user,
+        isAdmin,
+        customDestinations,
         authLoading,
         isPrivateUnlocked: !isFirebaseConfigured || Boolean(user),
         settings,
